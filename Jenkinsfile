@@ -65,6 +65,7 @@ pipeline {
                     test -d tests
                     python3 -m venv .venv
                     .venv/bin/pip install -r requirements.txt
+		    export SSL_CERT_FILE="$(.venv/bin/python -m certifi)"
                     .venv/bin/ansible-galaxy collection install \
                         community.docker -p "$ANSIBLE_COLLECTIONS_PATH"
                     .venv/bin/ansible-playbook -i localhost, \
