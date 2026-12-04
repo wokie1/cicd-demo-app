@@ -112,3 +112,62 @@ Freelance Software & Systems Developer | Technical Writer
 ## 📚 License
 
 This project is licensed under the MIT License – see the `LICENSE` file for details.
+
+
+
+## Локальный CI/CD
+
+### Проверка кода и тестов
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/flake8 src tests
+.venv/bin/coverage run -m unittest discover -s tests -v
+.venv/bin/coverage xml -o coverage.xml
+```
+
+### Сборка Docker-образа
+
+```bash
+docker build -t student-app:manual .
+```
+
+### Деплой через Ansible
+
+Docker Desktop должен быть запущен.
+
+```bash
+.venv/bin/ansible-galaxy collection install community.docker
+export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
+.venv/bin/ansible-playbook -i localhost, ansible/deploy.yml \
+  -e "app_image=student-app:manual app_port=18081"
+```
+
+### Проверка приложения
+
+```bash
+curl -i http://127.0.0.1:18081/health
+curl -i "http://127.0.0.1:18081/add?a=2&b=3"
+```
+
+### Jenkins
+
+Jenkins загружает Jenkinsfile из master через Pipeline script from SCM.
+Ветка приложения выбирается параметром GIT_BRANCH.
+
+Параметры: REPO_URL, GIT_BRANCH, RUN_TESTS, DEPLOY, APP_PORT.
+Деплой без тестов запрещён. При DEPLOY=false контейнер не изменяется.
+
+### Принцип работы
+
+SSH не нужен: Ansible выполняется локально и обращается к Docker API
+через Unix-сокет. Повторный запуск с тем же образом и портом даёт
+changed=0, ID и время запуска контейнера не меняются.
+
+### Остановка и удаление учебного контейнера
+
+```bash
+docker stop student-app
+docker rm student-app
+```
